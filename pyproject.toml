@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dojscanner"
+version = "0.1.0"
+description = "DOJScanner dashboard and crawler for DOJ media discovery workflows."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+  "fastapi==0.116.1",
+  "uvicorn==0.35.0",
+  "aiohttp==3.12.15",
+  "beautifulsoup4==4.13.4",
+  "pypdf==5.9.0",
+  "browser-cookie3==0.20.1",
+]
+
+[project.scripts]
+DOJScanner = "app.cli:main"
+dojscanner = "app.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["app*"]

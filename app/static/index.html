@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DOJScanner</title>
+  <style>
+    :root {
+      --bg: #f4efe4;
+      --panel: #fffaf0;
+      --ink: #1f2933;
+      --accent: #1f6f8b;
+      --accent-soft: #e2f3f7;
+      --warn: #7f1d1d;
+      --ok: #166534;
+      --line: #d9cdb3;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: "IBM Plex Sans", "Segoe UI", sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 10% 10%, #e8dcc1 0%, transparent 30%),
+        radial-gradient(circle at 80% 20%, #d1ebf1 0%, transparent 34%),
+        var(--bg);
+      min-height: 100vh;
+    }
+
+    .wrap {
+      width: min(1100px, 95vw);
+      margin: 24px auto 40px;
+    }
+
+    h1 {
+      margin: 0 0 12px;
+      font-size: clamp(1.5rem, 2vw, 2.25rem);
+      letter-spacing: 0.02em;
+    }
+
+    .subtitle {
+      margin: 0 0 24px;
+      color: #4b5563;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: 0 12px 24px rgba(31, 41, 51, 0.08);
+    }
+
+    form {
+      display: block;
+    }
+
+    .controls-grid {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 10px 12px;
+      align-items: end;
+    }
+
+    .field {
+      min-width: 0;
+    }
+
+    .field-12 {
+      grid-column: span 12;
+    }
+
+    .field-8 {
+      grid-column: span 8;
+    }
+
+    .field-6 {
+      grid-column: span 6;
+    }
+
+    .field-4 {
+      grid-column: span 4;
+    }
+
+    .field-3 {
+      grid-column: span 3;
+    }
+
+    label {
+      font-size: 0.85rem;
+      color: #4b5563;
+      display: block;
+      margin-bottom: 6px;
+    }
+
+    input {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 9px 10px;
+      font-size: 0.95rem;
+      background: #fffcf6;
+    }
+
+    input[type="checkbox"] {
+      width: auto;
+      accent-color: var(--accent);
+    }
+
+    .checkbox-field {
+      height: 42px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fffcf6;
+      padding: 0 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.9rem;
+      color: #344154;
+    }
+
+    .actions-row {
+      margin-top: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    button {
+      border: 1px solid transparent;
+      border-radius: 10px;
+      background: var(--accent);
+      color: white;
+      padding: 11px 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    button.stop {
+      background: #9f1239;
+    }
+
+    .status-row {
+      margin-top: 16px;
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .banner {
+      margin-top: 12px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      padding: 10px 12px;
+      font-size: 0.92rem;
+      font-weight: 600;
+    }
+
+    .banner.warn {
+      border-color: #f59e0b;
+      background: #fffbeb;
+      color: #92400e;
+    }
+
+    .banner.error {
+      border-color: #ef4444;
+      background: #fef2f2;
+      color: #991b1b;
+    }
+
+    .banner.hidden {
+      display: none;
+    }
+
+    .badge {
+      font-size: 0.8rem;
+      padding: 5px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: #fff;
+    }
+
+    .badge.running {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .badge.completed {
+      background: #e7f8ea;
+      color: var(--ok);
+    }
+
+    .badge.cancelling {
+      background: #fdf3c7;
+      color: #854d0e;
+    }
+
+    .badge.cancelled {
+      background: #fde8e8;
+      color: var(--warn);
+    }
+
+    .badge.failed {
+      background: #fde8e8;
+      color: var(--warn);
+    }
+
+    .metrics {
+      margin-top: 18px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 10px;
+    }
+
+    .metric {
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px;
+    }
+
+    .metric .label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #6b7280;
+    }
+
+    .metric .value {
+      font-size: 1.3rem;
+      margin-top: 4px;
+      font-weight: 700;
+    }
+
+    .results-grid {
+      margin-top: 14px;
+      display: grid;
+      grid-template-columns: minmax(220px, 1fr) minmax(420px, 2fr);
+      gap: 12px;
+    }
+
+    .box {
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 12px;
+      min-height: 160px;
+    }
+
+    .table-scroll {
+      max-height: 260px;
+      overflow-y: auto;
+    }
+
+    .short-scroll {
+      max-height: 150px;
+    }
+
+    h2 {
+      margin: 0 0 10px;
+      font-size: 1rem;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+    }
+
+    .links-table {
+      table-layout: fixed;
+    }
+
+    .links-table th:nth-child(1),
+    .links-table td:nth-child(1) {
+      width: 170px;
+      white-space: nowrap;
+    }
+
+    .links-table th:nth-child(2),
+    .links-table td:nth-child(2) {
+      width: 70px;
+      white-space: nowrap;
+    }
+
+    .links-table td:nth-child(3) {
+      word-break: break-all;
+    }
+
+    th,
+    td {
+      text-align: left;
+      border-bottom: 1px solid #ece3d0;
+      padding: 7px 6px;
+      vertical-align: top;
+    }
+
+    th {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: #6b7280;
+    }
+
+    .mono {
+      font-family: "IBM Plex Mono", "Consolas", monospace;
+      word-break: break-all;
+      font-size: 0.78rem;
+    }
+
+    .muted {
+      color: #6b7280;
+      font-size: 0.84rem;
+      margin-top: 8px;
+    }
+
+    @media (max-width: 980px) {
+      .field-8,
+      .field-6,
+      .field-4,
+      .field-3 {
+        grid-column: span 12;
+      }
+
+      .results-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <h1>DOJScanner Dashboard</h1>
+    <p class="subtitle">Crawl a DOJ dump URL, discover media via links/search/PDF hints, and watch findings live.</p>
+
+    <section class="panel">
+      <form id="job-form">
+        <div class="controls-grid">
+          <div class="field field-12">
+            <label for="start-url">Start URL</label>
+            <input id="start-url" name="start_url" type="url" required placeholder="https://www.justice.gov/..." value="https://www.justice.gov/epstein" />
+          </div>
+
+          <div class="field field-6">
+            <label for="media-extensions">Media Extensions (comma separated)</label>
+            <input id="media-extensions" name="media_extensions" type="text" value="mp4,mov,mp3,jpeg,jpg,png,m4a,wav,avi,webm,zip" />
+          </div>
+          <div class="field field-6">
+            <label for="download-extensions">Download Extensions (comma separated)</label>
+            <input id="download-extensions" name="download_extensions" type="text" value="wav,mp4" />
+          </div>
+
+          <div class="field field-8">
+            <label for="search-queries">Search Queries (comma separated)</label>
+            <input id="search-queries" name="search_queries" type="text" value="EFTA" />
+          </div>
+          <div class="field field-4">
+            <label for="use-multimedia-search">Use DOJ Multimedia Search Endpoint</label>
+            <div class="checkbox-field">
+              <input id="use-multimedia-search" name="use_multimedia_search" type="checkbox" checked />
+              <span>Enabled</span>
+            </div>
+          </div>
+
+          <div class="field field-3">
+            <label for="search-page-limit">Search Page Limit (`0` = all search pages)</label>
+            <input id="search-page-limit" name="search_page_limit" type="number" min="0" max="100000" value="0" />
+          </div>
+          <div class="field field-3">
+            <label for="max-depth">Max Depth</label>
+            <input id="max-depth" name="max_depth" type="number" min="0" max="10" value="3" />
+          </div>
+          <div class="field field-3">
+            <label for="max-pages">Max Pages (`0` = no crawl page limit)</label>
+            <input id="max-pages" name="max_pages" type="number" min="0" max="10000000" value="0" />
+          </div>
+          <div class="field field-3">
+            <label for="concurrency">Concurrency</label>
+            <input id="concurrency" name="concurrency" type="number" min="1" max="64" value="2" />
+          </div>
+
+          <div class="field field-12">
+            <label for="cookie-header">Cookie Header (optional, for blocked sessions)</label>
+            <input id="cookie-header" name="cookie_header" type="text" placeholder="justiceGovAgeVerified=true; bm_sv=...; ak_bmsc=..." />
+          </div>
+          <div class="field field-12">
+            <label for="cookie-file-path">Cookie File Path (optional, Netscape export)</label>
+            <input id="cookie-file-path" name="cookie_file_path" type="text" placeholder="C:\\path\\to\\cookies.txt" />
+          </div>
+          <div class="field field-6">
+            <label for="auto-browser-cookies">Auto Import Browser Cookies</label>
+            <div class="checkbox-field">
+              <input id="auto-browser-cookies" name="auto_browser_cookies" type="checkbox" checked />
+              <span>Use local Edge/Chrome/Firefox cookies</span>
+            </div>
+          </div>
+          <div class="field field-12">
+            <label for="user-agent">User Agent (optional)</label>
+            <input id="user-agent" name="user_agent" type="text" placeholder="Mozilla/5.0 ..." />
+          </div>
+        </div>
+
+        <div class="actions-row">
+          <button id="start-button" type="submit">Start Crawl</button>
+        </div>
+      </form>
+
+      <div class="status-row">
+        <span id="job-id" class="badge">No active job</span>
+        <span id="job-status" class="badge">idle</span>
+        <span id="job-elapsed" class="badge">0s</span>
+      </div>
+      <div id="warning-banner" class="banner hidden"></div>
+
+      <div class="metrics" id="metrics"></div>
+
+      <div class="results-grid">
+        <div class="box">
+          <h2>Extension Counts</h2>
+          <table>
+            <thead>
+              <tr><th>Extension</th><th>Count</th></tr>
+            </thead>
+            <tbody id="ext-table-body"></tbody>
+          </table>
+        </div>
+        <div class="box">
+          <h2>Recent Findings</h2>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Method</th>
+                  <th>Ext</th>
+                  <th>Dump</th>
+                  <th>URL</th>
+                </tr>
+              </thead>
+              <tbody id="findings-body"></tbody>
+            </table>
+          </div>
+          <div class="muted" id="output-hint"></div>
+        </div>
+      </div>
+
+      <div class="box" style="margin-top: 12px;">
+        <h2>Recent Checked Links</h2>
+        <div class="table-scroll short-scroll">
+          <table class="links-table">
+            <thead>
+              <tr>
+                <th>Stage</th>
+                <th>Status</th>
+                <th>URL</th>
+              </tr>
+            </thead>
+            <tbody id="links-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="box" style="margin-top: 12px;">
+        <h2>Recent Errors</h2>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Stage</th>
+                <th>Status</th>
+                <th>Message</th>
+                <th>URL</th>
+                <th>At</th>
+              </tr>
+            </thead>
+            <tbody id="errors-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const metricsRoot = document.getElementById("metrics");
+    const findingsBody = document.getElementById("findings-body");
+    const extTableBody = document.getElementById("ext-table-body");
+    const errorsBody = document.getElementById("errors-body");
+    const linksBody = document.getElementById("links-body");
+    const jobIdBadge = document.getElementById("job-id");
+    const jobStatusBadge = document.getElementById("job-status");
+    const elapsedBadge = document.getElementById("job-elapsed");
+    const warningBanner = document.getElementById("warning-banner");
+    const outputHint = document.getElementById("output-hint");
+    const startButton = document.getElementById("start-button");
+
+    let activeJobId = null;
+    let pollTimer = null;
+
+    function isJobActive(status) {
+      return status === "queued" || status === "running" || status === "cancelling";
+    }
+
+    function isTerminalStatus(status) {
+      return status === "completed" || status === "failed" || status === "cancelled";
+    }
+
+    function updateActionButton(status) {
+      if (isJobActive(status) && activeJobId) {
+        startButton.classList.add("stop");
+        startButton.textContent = status === "cancelling" ? "Stopping..." : "Stop Crawl";
+        startButton.disabled = status === "cancelling";
+        startButton.dataset.mode = "stop";
+        return;
+      }
+      startButton.classList.remove("stop");
+      startButton.textContent = "Start Crawl";
+      startButton.disabled = false;
+      startButton.dataset.mode = "start";
+    }
+
+    function renderMetrics(metrics, foundCount) {
+      const cards = [
+        ["Found Files", foundCount],
+        ["Pages Visited", metrics.pages_visited ?? 0],
+        ["Links Seen", metrics.links_seen ?? 0],
+        ["Links Attempted", metrics.links_attempted ?? 0],
+        ["Unique Attempted", metrics.unique_links_attempted ?? 0],
+        ["Search Queries", metrics.search_queries_run ?? 0],
+        ["Search Pages", metrics.search_pages_requested ?? 0],
+        ["Search Items", metrics.search_items_seen ?? 0],
+        ["PDFs Found", metrics.pdfs_found ?? 0],
+        ["PDFs Processed", metrics.pdfs_processed ?? 0],
+        ["Direct Hits", metrics.direct_media_found ?? 0],
+        ["Probes Attempted", metrics.probes_attempted ?? 0],
+        ["Probe Hits", metrics.candidates_found ?? 0],
+        ["Downloads Tried", metrics.download_attempted ?? 0],
+        ["Downloads OK", metrics.download_completed ?? 0],
+        ["Downloads Failed", metrics.download_failed ?? 0],
+        ["Download MB", ((metrics.downloaded_bytes ?? 0) / (1024 * 1024)).toFixed(2)],
+        ["Blocked HTTP", metrics.blocked_responses ?? 0],
+        ["Block Retries", metrics.block_retries ?? 0],
+        ["Cooldown Sec", Number(metrics.block_wait_seconds ?? 0).toFixed(1)],
+        ["Errors", metrics.errors ?? 0]
+      ];
+      metricsRoot.innerHTML = cards.map(([label, value]) => `
+        <div class="metric">
+          <div class="label">${label}</div>
+          <div class="value">${value}</div>
+        </div>
+      `).join("");
+    }
+
+    function renderWarning(message, level) {
+      if (!message) {
+        warningBanner.className = "banner hidden";
+        warningBanner.textContent = "";
+        return;
+      }
+      const levelClass = level === "error" ? "error" : "warn";
+      warningBanner.className = `banner ${levelClass}`;
+      warningBanner.textContent = message;
+    }
+
+    function renderExtensionCounts(extensionCounts) {
+      const entries = Object.entries(extensionCounts || {}).sort((a, b) => b[1] - a[1]);
+      if (entries.length === 0) {
+        extTableBody.innerHTML = `<tr><td colspan="2" class="muted">No extensions found yet.</td></tr>`;
+        return;
+      }
+      extTableBody.innerHTML = entries.map(([ext, count]) => `
+        <tr><td>${ext}</td><td>${count}</td></tr>
+      `).join("");
+    }
+
+    function renderFindings(findings) {
+      if (!findings || findings.length === 0) {
+        findingsBody.innerHTML = `<tr><td colspan="5" class="muted">No findings yet.</td></tr>`;
+        return;
+      }
+      findingsBody.innerHTML = findings.slice(0, 25).map((item) => `
+        <tr>
+          <td>${item.file_name || ""}</td>
+          <td>${item.method}</td>
+          <td>${item.extension}</td>
+          <td class="mono">${item.dump_path}</td>
+          <td class="mono">${item.url}</td>
+        </tr>
+      `).join("");
+    }
+
+    function renderErrors(errors) {
+      if (!errors || errors.length === 0) {
+        errorsBody.innerHTML = `<tr><td colspan="5" class="muted">No errors logged.</td></tr>`;
+        return;
+      }
+      errorsBody.innerHTML = errors.slice(0, 30).map((item) => `
+        <tr>
+          <td>${item.stage || ""}</td>
+          <td>${item.status_code || ""}</td>
+          <td>${item.message || ""}</td>
+          <td class="mono">${item.url || ""}</td>
+          <td class="mono">${item.occurred_at || ""}</td>
+        </tr>
+      `).join("");
+    }
+
+    function renderRecentLinks(links) {
+      if (!links || links.length === 0) {
+        linksBody.innerHTML = `<tr><td colspan="3" class="muted">No links checked yet.</td></tr>`;
+        return;
+      }
+      linksBody.innerHTML = links.slice(0, 80).map((item) => `
+        <tr>
+          <td>${item.stage || ""}</td>
+          <td>${item.status_code || ""}</td>
+          <td class="mono">${item.url || ""}</td>
+        </tr>
+      `).join("");
+    }
+
+    function updateStatusBadge(status) {
+      jobStatusBadge.className = `badge ${status}`;
+      jobStatusBadge.textContent = status;
+    }
+
+    function applySnapshot(snapshot) {
+      activeJobId = snapshot.job_id;
+      jobIdBadge.textContent = `Job: ${snapshot.job_id}`;
+      updateStatusBadge(snapshot.status);
+      elapsedBadge.textContent = `${Math.round(snapshot.elapsed_seconds)}s`;
+      renderMetrics(snapshot.metrics, snapshot.found_count);
+      renderExtensionCounts(snapshot.metrics.extension_counts || {});
+      renderFindings(snapshot.recent_findings || []);
+      renderRecentLinks(snapshot.recent_links || []);
+      renderErrors(snapshot.recent_errors || []);
+      if (snapshot.output_dir) {
+        outputHint.textContent = `Saved output: ${snapshot.output_dir}`;
+      }
+      if (snapshot.error) {
+        outputHint.textContent = `Error: ${snapshot.error}`;
+      }
+      renderWarning(snapshot.warning, snapshot.warning_level);
+      updateActionButton(snapshot.status);
+    }
+
+    async function fetchSnapshot(jobId) {
+      const response = await fetch(`/api/jobs/${jobId}`);
+      if (!response.ok) {
+        throw new Error(`Could not fetch job: ${response.status}`);
+      }
+      return response.json();
+    }
+
+    async function stopActiveJob() {
+      if (!activeJobId) {
+        return;
+      }
+      startButton.disabled = true;
+      try {
+        const response = await fetch(`/api/jobs/${activeJobId}/stop`, {
+          method: "POST"
+        });
+        if (!response.ok) {
+          throw new Error(await response.text());
+        }
+        const snapshot = await response.json();
+        applySnapshot(snapshot);
+        if (!isTerminalStatus(snapshot.status)) {
+          startPolling(activeJobId);
+        } else {
+          stopPolling();
+        }
+      } catch (error) {
+        outputHint.textContent = `Stop failed: ${error.message}`;
+        startButton.disabled = false;
+      }
+    }
+
+    function stopPolling() {
+      if (pollTimer) {
+        clearInterval(pollTimer);
+        pollTimer = null;
+      }
+    }
+
+    function startPolling(jobId) {
+      stopPolling();
+      pollTimer = setInterval(async () => {
+        try {
+          const snapshot = await fetchSnapshot(jobId);
+          applySnapshot(snapshot);
+          if (isTerminalStatus(snapshot.status)) {
+            stopPolling();
+          }
+        } catch (error) {
+          outputHint.textContent = `Polling error: ${error.message}`;
+          updateActionButton("idle");
+          stopPolling();
+        }
+      }, 1500);
+    }
+
+    document.getElementById("job-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (startButton.dataset.mode === "stop") {
+        await stopActiveJob();
+        return;
+      }
+      const payload = {
+        start_url: document.getElementById("start-url").value,
+        use_multimedia_search: document.getElementById("use-multimedia-search").checked,
+        search_queries: document.getElementById("search-queries").value
+          .split(",")
+          .map((item) => item.trim())
+          .filter(Boolean),
+        search_page_limit: Number(document.getElementById("search-page-limit").value),
+        download_extensions: document.getElementById("download-extensions").value
+          .split(",")
+          .map((item) => item.trim())
+          .filter(Boolean),
+        cookie_header: document.getElementById("cookie-header").value.trim() || null,
+        cookie_file_path: document.getElementById("cookie-file-path").value.trim() || null,
+        auto_browser_cookies: document.getElementById("auto-browser-cookies").checked,
+        user_agent: document.getElementById("user-agent").value.trim() || null,
+        max_depth: Number(document.getElementById("max-depth").value),
+        max_pages: Number(document.getElementById("max-pages").value),
+        concurrency: Number(document.getElementById("concurrency").value),
+        media_extensions: document.getElementById("media-extensions").value
+          .split(",")
+          .map((item) => item.trim())
+          .filter(Boolean)
+      };
+
+      try {
+        startButton.disabled = true;
+        outputHint.textContent = "";
+        renderWarning(null, null);
+        const response = await fetch("/api/jobs/start", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        if (!response.ok) {
+          throw new Error(await response.text());
+        }
+        const snapshot = await response.json();
+        applySnapshot(snapshot);
+        startPolling(activeJobId);
+      } catch (error) {
+        outputHint.textContent = `Start failed: ${error.message}`;
+        updateActionButton("idle");
+      }
+    });
+
+    updateActionButton("idle");
+  </script>
+</body>
+</html>

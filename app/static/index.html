@@ -422,6 +422,7 @@
         <span id="job-elapsed" class="badge">0s</span>
       </div>
       <div id="warning-banner" class="banner hidden"></div>
+      <div id="source-summary" class="muted"></div>
 
       <div class="metrics" id="metrics"></div>
 
@@ -501,6 +502,7 @@
     const jobStatusBadge = document.getElementById("job-status");
     const elapsedBadge = document.getElementById("job-elapsed");
     const warningBanner = document.getElementById("warning-banner");
+    const sourceSummary = document.getElementById("source-summary");
     const outputHint = document.getElementById("output-hint");
     const startButton = document.getElementById("start-button");
 
@@ -539,6 +541,9 @@
         ["Search Queries", metrics.search_queries_run ?? 0],
         ["Search Pages", metrics.search_pages_requested ?? 0],
         ["Search Items", metrics.search_items_seen ?? 0],
+        ["From Search", metrics.findings_from_search ?? 0],
+        ["From Crawl", metrics.findings_from_crawl ?? 0],
+        ["From PDF", metrics.findings_from_pdf_probe ?? 0],
         ["PDFs Found", metrics.pdfs_found ?? 0],
         ["PDFs Processed", metrics.pdfs_processed ?? 0],
         ["Direct Hits", metrics.direct_media_found ?? 0],
@@ -570,6 +575,23 @@
       const levelClass = level === "error" ? "error" : "warn";
       warningBanner.className = `banner ${levelClass}`;
       warningBanner.textContent = message;
+    }
+
+    function renderSourceSummary(metrics, foundCount) {
+      const fromSearch = Number(metrics.findings_from_search ?? 0);
+      const fromCrawl = Number(metrics.findings_from_crawl ?? 0);
+      const fromPdf = Number(metrics.findings_from_pdf_probe ?? 0);
+      const known = fromSearch + fromCrawl + fromPdf;
+      const other = Math.max(0, Number(foundCount ?? 0) - known);
+      const otherParts = [
+        `crawl links ${fromCrawl}`,
+        `PDF probes ${fromPdf}`
+      ];
+      if (other > 0) {
+        otherParts.push(`other ${other}`);
+      }
+      sourceSummary.textContent =
+        `Search contributed: ${fromSearch} findings. Others came from ${otherParts.join(", ")}.`;
     }
 
     function renderExtensionCounts(extensionCounts) {
@@ -644,6 +666,7 @@
       renderFindings(snapshot.recent_findings || []);
       renderRecentLinks(snapshot.recent_links || []);
       renderErrors(snapshot.recent_errors || []);
+      renderSourceSummary(snapshot.metrics || {}, snapshot.found_count || 0);
       if (snapshot.output_dir) {
         outputHint.textContent = `Saved output: ${snapshot.output_dir}`;
       }
@@ -764,6 +787,7 @@
     });
 
     updateActionButton("idle");
+    renderSourceSummary({}, 0);
   </script>
 </body>
 </html>

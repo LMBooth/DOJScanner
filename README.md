@@ -188,6 +188,9 @@ Notable metrics:
   - `pdfs_processed`
   - `probes_attempted`
   - `candidates_found`
+  - `findings_from_search`
+  - `findings_from_crawl`
+  - `findings_from_pdf_probe`
 - Downloads:
   - `download_attempted`
   - `download_completed`

@@ -86,6 +86,9 @@ class JobMetrics:
     pdfs_processed: int = 0
     probes_attempted: int = 0
     candidates_found: int = 0
+    findings_from_search: int = 0
+    findings_from_crawl: int = 0
+    findings_from_pdf_probe: int = 0
     download_attempted: int = 0
     download_completed: int = 0
     download_failed: int = 0
@@ -110,6 +113,9 @@ class JobMetrics:
             "pdfs_processed": self.pdfs_processed,
             "probes_attempted": self.probes_attempted,
             "candidates_found": self.candidates_found,
+            "findings_from_search": self.findings_from_search,
+            "findings_from_crawl": self.findings_from_crawl,
+            "findings_from_pdf_probe": self.findings_from_pdf_probe,
             "download_attempted": self.download_attempted,
             "download_completed": self.download_completed,
             "download_failed": self.download_failed,
@@ -283,6 +289,13 @@ class JobState:
             self._findings_by_url[finding.url] = finding
             self.recent_findings.appendleft(finding)
             self.metrics.extension_counts[finding.extension] += 1
+            method = (finding.method or "").lower()
+            if method == "search_endpoint":
+                self.metrics.findings_from_search += 1
+            elif method in {"pdf_basename_probe", "pdf_text_hint_probe"}:
+                self.metrics.findings_from_pdf_probe += 1
+            else:
+                self.metrics.findings_from_crawl += 1
             return True
 
     def update_finding_download(
